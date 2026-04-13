@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIS CS Revision — Strands 1-3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: #0f0f1a; }
+    #root { min-height: 100vh; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const CONTENT = {
+  "1": {
+    title: "Data and Information",
+    icon: "💾",
+    subs: {
+      "1.1": {
+        title: "Data Representation",
+        sections: [
+          {
+            id: "binary-hex",
+            title: "Binary & Hexadecimal Numbers",
+            lo: "12.1.1.1 / 12.1.1.2",
+            content: `The binary system uses two digits: 0 and 1. Columns from right to left represent powers of 2.
+
+Place values (8-bit): 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1
+
+Example: 10010101₂ = 128 + 16 + 4 + 1 = 149₁₀
+
+The min value for n unsigned bits is 0, max is 2ⁿ - 1.
+
+DECIMAL → BINARY: Write headings 128, 64, 32... from left. Mark 1 for each power of 2 that fits, 0 otherwise.
+Example: 105 = 64+32+8+1 → 01101001₂
+
+HEXADECIMAL (base 16): Uses 0-9 and A(10), B(11), C(12), D(13), E(14), F(15).
+
+BINARY → HEX: Split binary into groups of 4 bits (nibbles) from right.
+Example: 10 1101 0011 1010₂ → 0010 | 1101 | 0011 | 1010 → 2D3A₁₆
+
+A nibble = 4 bits = half a byte.
+
+WHY USE HEX?
+• Much easier for humans to read/remember than long binary strings
+• A two-digit hex number represents exactly one byte
+• Used for memory addresses and color codes (#FF00AA)
+• Computers still use binary internally — hex is just a shorthand for us`
+          },
+          {
+            id: "binary-arithmetic",
+            title: "Binary Addition & Multiplication",
+            lo: "12.1.1.3",
+            content: `BINARY ADDITION RULES:
+0 + 0 = 0
+0 + 1 = 1
+1 + 0 = 1
+1 + 1 = 10 (write 0, carry 1)
+1 + 1 + 1 = 11 (write 1, carry 1)
+
+Example:   0110 1011
+         + 0011 0101
+         ----------
+           1010 0000
+
+Work right to left, carrying just like in decimal addition.
+
+BINARY MULTIPLICATION RULES:
+0 × 0 = 0
+0 × 1 = 0
+1 × 0 = 0
+1 × 1 = 1
+
+Works the same as long multiplication in decimal — multiply by each bit of the second number, shift left each row, then add all partial products together.
+
+OVERFLOW: If the result needs more bits than available, an overflow error occurs. For 8-bit unsigned: max result = 255.`
+          },
+          {
+            id: "twos-complement",
+            title: "Two's Complement (Signed Numbers)",
+            lo: "12.1.1.4 / 12.1.1.5",
+            content: `UNSIGNED binary can only represent positive numbers.
+SIGNED binary (two's complement) represents both positive and negative.
+
+The leftmost bit is the SIGN BIT:
+• 0 = positive number
+• 1 = negative number
+
+For 8-bit two's complement: range is -128 to +127
+• Max positive: 0111 1111 = +127
+• Min negative: 1000 0000 = -128
+
+CONVERTING NEGATIVE DECIMAL → BINARY:
+1. Write the positive version in binary
+2. Flip all bits (0→1, 1→0)
+3. Add 1
+
+Example: -9
+Step 1: 9 = 0000 1001
+Step 2: Flip → 1111 0110
+Step 3: Add 1 → 1111 0111
+Result: -9 = 1111 0111
+
+CONVERTING NEGATIVE BINARY → DECIMAL:
+Same process! Flip all bits, add 1, then convert to decimal and slap a minus sign.
+
+Example: 1110 0101
+Flip → 0001 1010
+Add 1 → 0001 1011 = 27
+Result: -27
+
+BINARY SUBTRACTION using two's complement:
+Replace A - B with A + (-B).
+1. Find two's complement of the number being subtracted
+2. Add the two numbers
+3. Ignore any carry beyond the bit width
+
+Example: 17 - 14
+14 = 0000 1110 → flip → 1111 0001 → add 1 → 1111 0010 (this is -14)
+17 = 0001 0001
+17 + (-14) = 0001 0001 + 1111 0010 = (1)0000 0011 = 3 ✓
+(The carry bit is discarded)`
+          },
+          {
+            id: "fixed-floating",
+            title: "Fixed Point & Floating Point Numbers",
+            lo: "12.1.1.6 / 12.1.1.7",
+            content: `FIXED POINT NUMBERS
+Place values extend past the binary point:
+128  64  32  16  8  4  2  1 . 1/2  1/4  1/8  1/16
+
+Binary fractions:
+0.1₂ = 0.5    0.01₂ = 0.25    0.001₂ = 0.125    0.0001₂ = 0.0625
+
+Example: 5.75₁₀ = 0101.1100₂ (4+1 + 0.5+0.25)
+
+For negative fixed point: use two's complement as usual.
+-4.375 = 1011.1010₂
+
+FLOATING POINT NUMBERS
+Used for very large (600,000,000,000,000) or very small (0.00000000003) numbers.
+
+Structure: MANTISSA × 2^EXPONENT
+Similar to scientific notation (0.6 × 10¹⁵)
+
+In a 16-bit system: 10 bits mantissa + 6 bits exponent.
+Fixed point has limited range; floating point trades precision for range.
+
+CONVERTING FLOATING POINT → DECIMAL:
+1. Find sign of mantissa (leftmost bit)
+2. If mantissa is negative, apply two's complement
+3. Find exponent value (two's complement if negative)
+4. Shift the binary point by exponent amount (right for +, left for -)
+5. Calculate result
+
+Example (positive mantissa, positive exponent):
+Mantissa: 0.100100100  Exponent: 000100 = 4
+Shift right 4: 1001.001₂ = 9.125₁₀
+
+NORMALISATION:
+• Positive normalised number starts: 0.1...
+• Negative normalised number starts: 1.0...
+Normalisation maximises precision by eliminating leading zeros/ones.`
+          }
+        ]
+      },
+      "1.2": {
+        title: "Information Security",
+        sections: [
+          {
+            id: "security-basics",
+            title: "Security, Privacy & Data Integrity",
+            lo: "11.1.2.1 / 12.1.2.1",
+            content: `THREE CORE PRINCIPLES (CIA triad):
+
+CONFIDENTIALITY/PRIVACY — information available only to authorised users.
+INTEGRITY — information cannot be lost or changed from its original state without authorisation.
+AVAILABILITY — information and systems always accessible to authorised users when needed.
+
+DATA SECURITY = protecting digital information from unauthorised access and corruption.
+CYBER SECURITY = using technology, practices, and precautions to protect networks, computers, programs, and data.
+
+Only 10% of security measures are technical — the remaining 90% depend on user behaviour.
+
+A COMPROMISED COMPUTER CAN:
+• Record keystrokes and steal passwords
+• Send spam and phishing emails
+• Harvest email addresses and passwords
+• Access restricted or personal information
+• Infect other systems with malware
+• Launch attacks on other computers (botnet)
+• Illegally distribute content
+
+PROTECTION MEASURES:
+• Strong, unique passwords kept secret
+• Updated operating systems and software
+• Up-to-date antivirus/anti-spyware
+• Ignore unknown links/attachments
+• Use HTTPS (the 's' = secure/encrypted)
+• Avoid unencrypted email for sensitive data`
+          },
+          {
+            id: "encryption",
+            title: "Encryption",
+            lo: "11.1.2.4",
+            content: `ENCRYPTION = scrambling data so it can't be read without the correct key.
+
+Plaintext → (encryption with key) → Ciphertext
+Ciphertext → (decryption with key) → Plaintext
+
+SYMMETRIC (PRIVATE KEY) ENCRYPTION:
+• Same key used to encrypt AND decrypt
+• Both sender and receiver must have the key
+• Problem: the key must be shared, and can be intercepted during transfer
+• Faster than asymmetric
+• Example: AES
+
+ASYMMETRIC (PUBLIC KEY) ENCRYPTION:
+• Two related but different keys:
+  — PUBLIC KEY: shared openly, used to encrypt data
+  — PRIVATE KEY: kept secret, used to decrypt data
+• You can't deduce the private key from the public key
+• Solves the key distribution problem
+• Slower than symmetric
+• Messages can be digitally signed to verify the sender
+• Example: RSA
+
+CAESAR CIPHER: a simple substitution cipher that shifts letters by a fixed number. Educational example, not secure.
+
+XOR CIPHER: uses XOR operation with a key — applying it twice returns the original data.`
+          },
+          {
+            id: "backup-mirror",
+            title: "Backup & Disk Mirroring",
+            lo: "11.1.2.3 / 12.1.2.2",
+            content: `DATA BACKUP = creating copies of data that can be restored if original is lost/corrupted.
+
+Types:
+• FULL BACKUP — copies everything. Slowest but simplest to restore.
+• INCREMENTAL — copies only files changed since last backup. Fast but needs all incremental sets to restore.
+• DIFFERENTIAL — copies files changed since last full backup. Middle ground.
+
+DISK MIRRORING (RAID 1):
+• Data is written to two or more disks simultaneously
+• If one disk fails, the other contains an identical copy
+• Provides real-time redundancy
+• More expensive (double the storage needed)
+• No protection against accidental deletion (deletion is mirrored too)
+
+Best practice: combine both — mirroring for immediate availability, backups for historical recovery.`
+          },
+          {
+            id: "verification-validation",
+            title: "Verification & Validation",
+            lo: "11.1.2.5",
+            content: `VERIFICATION = checking that data has been accurately transferred or entered. "Are we building the product right?"
+• Double entry — entering data twice and comparing
+• Screen/visual check — manually reading through data
+• Parity check — adding a check bit to detect transmission errors
+• Checksum — calculating a value from data to verify integrity
+
+VALIDATION = checking that data is reasonable, sensible, and follows the rules. "Are we building the right product?"
+• Range check — is the value within acceptable limits?
+• Type check — is it the correct data type (integer, string)?
+• Length check — is the data the right length?
+• Presence check — has required data been entered?
+• Format check — does it follow the expected pattern? (e.g. email format)
+• Check digit — calculated digit at end of code (e.g. ISBN, barcodes)
+
+KEY DIFFERENCE: Validation checks if data is reasonable but CANNOT guarantee accuracy. Verification checks if data matches the original source.`
+          },
+          {
+            id: "blockchain",
+            title: "Blockchain Technology",
+            lo: "11.1.2.6",
+            content: `BLOCKCHAIN = a distributed, decentralised digital ledger that records transactions across many computers.
+
+KEY FEATURES:
+• Each block contains: data, a hash of itself, and the hash of the previous block
+• Blocks are linked in a chain — changing one block invalidates all subsequent blocks
+• Distributed across many nodes (computers) — no single point of failure
+• Consensus mechanism required to add new blocks (e.g. proof of work)
+• Immutable — once added, data extremely difficult to alter
+
+APPLICATIONS:
+• Cryptocurrency (Bitcoin, Ethereum)
+• Supply chain tracking
+• Smart contracts
+• Digital identity verification
+• Voting systems
+
+ADVANTAGES: decentralised (no single authority), transparent, tamper-resistant, removes need for intermediaries.
+DISADVANTAGES: high energy consumption (proof of work), slow transaction speeds, storage requirements grow continuously.`
+          },
+          {
+            id: "firewalls-biometrics",
+            title: "Firewalls, Biometrics & Physical Security",
+            lo: "12.1.2.1",
+            content: `FIREWALLS:
+• Software or hardware that monitors and controls incoming/outgoing network traffic
+• Acts as a barrier between trusted internal network and untrusted external network
+• Uses rules to allow/block traffic based on IP addresses, ports, protocols
+• Packet filtering — examines each packet against rules
+• Stateful inspection — tracks the state of active connections
+• Cannot protect against threats that bypass it (e.g. USB malware)
+
+BIOMETRICS:
+• Authentication using unique physical characteristics
+• Fingerprint scanning, iris/retina scanning, facial recognition, voice recognition
+• Advantages: can't be forgotten/lost like passwords, hard to forge
+• Disadvantages: expensive, false positives/negatives possible, privacy concerns, can't be changed if compromised
+
+PHYSICAL RISKS & PROTECTION:
+• Theft — locks, security cameras, cable locks for laptops
+• Fire/flood — fireproof safes, off-site backups, sprinkler systems
+• Power failure — UPS (Uninterruptible Power Supply), generators
+• Unauthorised physical access — locked server rooms, ID badges, security guards`
+          }
+        ]
+      },
+      "1.3": {
+        title: "Ethics and Ownership",
+        sections: [
+          {
+            id: "copyright",
+            title: "Copyright Law & Software Licensing",
+            lo: "11.1.3.1 / 12.1.3.6",
+            content: `COPYRIGHT = legal protection giving creators exclusive rights to their work.
+
+In software development:
+• You cannot copy, distribute, or modify someone else's code without permission
+• Applies to: source code, images, sounds, documentation, UI designs
+• Copyright is automatic — no registration required
+• Lasts for the creator's lifetime + a set number of years (varies by country)
+
+SOFTWARE LICENSING:
+• Proprietary — copyright holder retains all rights, users pay for limited use
+• Open source — source code freely available to view, modify, and distribute
+• Creative Commons — flexible licenses allowing various levels of sharing
+• Freeware — free to use but source code not available
+• Shareware — free trial, pay for full version
+
+When developing applications: always check licenses of any libraries, frameworks, images, or code you incorporate.`
+          },
+          {
+            id: "open-closed-source",
+            title: "Open Source vs Closed Source Software",
+            lo: "11.1.3.2 / 11.1.3.3",
+            content: `OPEN SOURCE SOFTWARE:
+• Source code is freely available for anyone to view, modify, and distribute
+• Examples: Linux, Firefox, LibreOffice, Python, VLC
+• Advantages: free to use, community-driven development, transparent (can check for security issues), customisable
+• Disadvantages: may lack professional support, less polished UI, compatibility issues, potentially less secure if few people review code
+
+CLOSED SOURCE (PROPRIETARY) SOFTWARE:
+• Source code is kept secret by the company
+• Users get a compiled executable only
+• Examples: Windows, Microsoft Office, Adobe Photoshop, macOS
+• Advantages: professional support, polished and tested, regular updates, consistent experience
+• Disadvantages: expensive licenses, no customisation, vendor lock-in, can't verify security
+
+The choice depends on: budget, need for customisation, available technical expertise, and support requirements.`
+          },
+          {
+            id: "hacking-malware",
+            title: "Hacking, Cracking & Malware",
+            lo: "12.1.3.1 / 12.1.3.2",
+            content: `HACKING vs CRACKING:
+• Hacking (white hat) — finding vulnerabilities to improve security, done with permission
+• Cracking (black hat) — breaking into systems illegally for personal gain or damage
+• Grey hat — finds vulnerabilities without permission but reports them
+
+ETHICAL ISSUES: privacy violation, financial theft, identity theft, disruption of services, national security threats.
+
+MALWARE = malicious software designed to damage or gain unauthorised access.
+
+TYPES:
+• VIRUS — attaches to legitimate programs, spreads when program runs, can corrupt/delete files
+• WORM — self-replicating, spreads across networks without user action, consumes bandwidth
+• TROJAN — disguised as legitimate software, creates backdoor access
+• SPYWARE — secretly monitors user activity, collects personal data
+• RANSOMWARE — encrypts user's files, demands payment for decryption key
+• ADWARE — displays unwanted advertisements
+• KEYLOGGER — records keystrokes to capture passwords and sensitive data
+• ROOTKIT — hides deep in OS, gives attacker persistent admin access
+
+PREVENTION: antivirus software, firewalls, OS updates, avoid suspicious downloads, strong passwords, user education.`
+          },
+          {
+            id: "privacy-plagiarism",
+            title: "Privacy Policies & Plagiarism",
+            lo: "12.1.3.3 / 12.1.3.5",
+            content: `PRIVACY POLICY = document explaining how an organisation collects, uses, stores, and protects personal data.
+
+Must include:
+• What data is collected
+• How data is used
+• Who data is shared with
+• How long data is stored
+• User rights (access, deletion, correction)
+• Security measures in place
+
+GDPR (General Data Protection Regulation) — EU regulation giving individuals control over their personal data. Requires consent, right to be forgotten, data breach notification.
+
+PLAGIARISM = presenting someone else's work or ideas as your own without proper credit.
+
+Anti-plagiarism tools: Turnitin, Grammarly, PlagScan, Unicheck
+• Compare submitted text against databases of published works
+• Generate similarity reports showing percentage match
+• Help maintain academic and professional integrity`
+          },
+          {
+            id: "cloud-tech",
+            title: "Cloud Technologies",
+            lo: "11.1.3.5",
+            content: `CLOUD COMPUTING = delivery of computing services (servers, storage, databases, networking, software) over the Internet.
+
+SERVICE MODELS:
+• IaaS (Infrastructure as a Service) — virtual machines, storage, networking. Example: AWS EC2
+• PaaS (Platform as a Service) — development platforms. Example: Google App Engine
+• SaaS (Software as a Service) — ready-to-use applications. Example: Google Docs, Dropbox
+
+RISKS OF CLOUD TECHNOLOGIES:
+• Data privacy — data stored on third-party servers, potentially in different countries
+• Internet dependency — no access when offline
+• Vendor lock-in — difficult to migrate between providers
+• Security breaches — attractive target for hackers (centralised data)
+• Limited control — provider manages infrastructure
+• Data sovereignty — legal issues about where data is physically stored
+
+BENEFITS:
+• Scalability — easily increase/decrease resources
+• Cost savings — no upfront hardware investment, pay-as-you-go
+• Accessibility — access from anywhere with internet
+• Automatic updates and maintenance
+• Built-in backup and disaster recovery`
+          }
+        ]
+      }
+    }
+  },
+  "2": {
+    title: "Problem Solving",
+    icon: "🔧",
+    subs: {
+      "2.1": {
+        title: "System Life Cycle",
+        sections: [
+          {
+            id: "sdlc-stages",
+            title: "SDLC Stages",
+            lo: "11.2.1.1",
+            content: `SOFTWARE DEVELOPMENT LIFE CYCLE (SDLC) = a series of stages a system goes through from creation to retirement.
+
+FIVE KEY STAGES:
+
+1. ANALYSIS
+• Determine what the software needs to do
+• Identify users and their requirements
+• Data collection (interviews, questionnaires, observation, document review)
+• Study existing systems
+• Produce a requirements specification
+
+2. DESIGN
+• Break the problem into smaller parts
+• Plan the visual appearance (UI mockups)
+• Design the logic (pseudocode, flowcharts, DFDs)
+• Database design, data structures
+• Hardware/software requirements
+
+3. IMPLEMENTATION (Coding)
+• Write the program code based on the design
+• Usually in a high-level language
+• Good design makes this stage smoother
+
+4. TESTING
+• Test under various conditions
+• Use normal, extreme, and erroneous test data
+• Find and fix bugs
+• Ensure it meets requirements from the analysis stage
+
+5. EVALUATION
+• Has the system met its goals?
+• Are the intended users actually using it?
+• Gather feedback for improvements
+• Document lessons learned`
+          },
+          {
+            id: "sdlc-models",
+            title: "SDLC Models: Waterfall, Agile, Spiral",
+            lo: "11.2.1.2",
+            content: `WATERFALL MODEL:
+• Linear, sequential — each phase completed before the next begins
+• Phases: Requirements → Design → Implementation → Testing → Deployment → Maintenance
+• Advantages: simple to understand, well-documented, clear milestones, good for projects with fixed requirements
+• Disadvantages: inflexible (no going back), late testing discovers problems too late, doesn't handle changing requirements well, client doesn't see product until late
+
+AGILE MODEL:
+• Iterative and incremental — software built in small cycles (sprints, usually 2-4 weeks)
+• Working software delivered frequently
+• Close collaboration between developers and client
+• Adapts to changing requirements
+• Advantages: flexible, continuous feedback, early delivery of working software, higher customer satisfaction
+• Disadvantages: less documentation, scope creep risk, needs experienced team, harder to predict timelines/budget
+
+SPIRAL MODEL:
+• Combines iterative development with risk analysis
+• Four phases repeated in spirals: Planning → Risk Analysis → Engineering → Evaluation
+• Each loop produces a more complete version
+• Risk analysis at every stage
+• Advantages: strong risk management, good for large/complex projects, flexible
+• Disadvantages: expensive, complex to manage, requires risk assessment expertise, not suitable for small projects
+
+CHOOSING A MODEL:
+• Fixed, well-understood requirements → Waterfall
+• Requirements likely to change, need flexibility → Agile
+• Large, high-risk, complex project → Spiral`
+          },
+          {
+            id: "data-collection",
+            title: "Data Collection & Analysis Methods",
+            lo: "11.2.1.3 / 11.2.1.4",
+            content: `DATA COLLECTION METHODS:
+
+QUESTIONNAIRES:
+• Written set of questions distributed to many people
+• (+) Cheap, reach many people, easy to analyse quantitative data
+• (-) Low response rate, limited depth, can't ask follow-up questions
+
+INTERVIEWS:
+• Face-to-face or remote conversation with stakeholders
+• (+) Detailed responses, can ask follow-ups, observe body language
+• (-) Time-consuming, expensive, may get biased answers
+
+OBSERVATION:
+• Watching how the current system is used in practice
+• (+) See real behaviour (not what people say they do), identify inefficiencies
+• (-) Time-consuming, people may change behaviour when observed
+
+DOCUMENT REVIEW:
+• Examining existing documentation, forms, reports, manuals
+• (+) Understand current processes and data flows, no disruption to work
+• (-) Documents may be outdated, may not reflect actual practice
+
+DATA ANALYSIS TECHNIQUES:
+• Data flow diagrams (DFD) — show how data moves through a system
+• Flowcharts — visualise the logic and process steps
+• Decision tables — map conditions to actions
+• Entity-relationship diagrams — model database relationships`
+          },
+          {
+            id: "dfd-flowcharts",
+            title: "DFDs & Flowcharts",
+            lo: "11.2.1.6 / 11.2.1.7",
+            content: `DATA FLOW DIAGRAMS (DFD):
+Show how data moves through a system — input, processing, storage, output.
+
+DFD SYMBOLS:
+• Rectangle — External entity (source/destination of data)
+• Rounded rectangle/circle — Process (transforms data)
+• Open rectangle — Data store (where data is held)
+• Arrow — Data flow (direction of data movement)
+
+Levels:
+• Context diagram (Level 0) — entire system as one process
+• Level 1 — breaks the single process into sub-processes
+• Level 2+ — further decomposition
+
+FLOWCHARTS:
+Visual representation of an algorithm's logic.
+
+STANDARD SYMBOLS:
+• Oval/Rounded rectangle — Start/End (Terminator)
+• Rectangle — Process (action/instruction)
+• Diamond — Decision (Yes/No question)
+• Parallelogram — Input/Output
+• Arrow — Flow direction
+
+Rules:
+• One start, can have multiple endpoints
+• Decisions have exactly two outputs (Yes/No or True/False)
+• Arrows show the sequence of operations
+• Useful for planning algorithms before coding`
+          },
+          {
+            id: "implementation-methods",
+            title: "System Implementation Methods",
+            lo: "12.2.1.7 / 12.2.1.8",
+            content: `When installing a new system to replace an old one, four main methods:
+
+DIRECT CHANGEOVER (Big Bang):
+• Old system switched off, new system switched on immediately
+• (+) Quick, cheapest, no duplication
+• (-) Very risky — if new system fails, no fallback. Not recommended for critical systems
+
+PARALLEL RUNNING:
+• Both old and new systems run simultaneously for a period
+• Results compared to verify new system works correctly
+• (+) Safe — old system available as backup, can verify accuracy
+• (-) Expensive (running two systems), extra workload for staff
+
+PHASED IMPLEMENTATION:
+• New system introduced in stages/modules
+• Each module tested before the next is introduced
+• (+) Less risky than direct, issues isolated to specific modules
+• (-) Takes a long time, temporary interfaces between old and new parts needed
+
+PILOT IMPLEMENTATION:
+• New system tested by a small group of users or in one location first
+• If successful, rolled out to everyone
+• (+) Real-world testing with limited risk, feedback used for improvements
+• (-) Takes time, pilot group may not represent all users
+
+A system implementation PLAN should include: timeline, resources needed, training schedule, data migration strategy, contingency/rollback plan, testing criteria.`
+          }
+        ]
+      },
+      "2.2": {
+        title: "Engineering",
+        sections: [
+          {
+            id: "benefits-limits",
+            title: "Benefits & Limitations of New Systems",
+            lo: "11.2.2.1 / 11.2.2.2",
+            content: `When analysing a new system, consider both intended benefits and scope limitations.
+
+INTENDED BENEFITS:
+• Improved efficiency and speed of operations
+• Reduced errors through automation
+• Better data management and reporting
+• Cost savings in the long term
+• Improved user experience
+• Scalability for future growth
+• Better security features
+
+LIMITATIONS/CONSTRAINTS:
+• Budget constraints — development and maintenance costs
+• Time constraints — deadlines for delivery
+• Technical limitations — hardware/software compatibility
+• User skill level — training requirements
+• Data migration challenges — transferring from old system
+• Scope — what the system will and will NOT do (managing expectations)
+• Legal/regulatory requirements — data protection laws
+
+Clearly defining scope prevents "scope creep" — uncontrolled expansion of project requirements.`
+          },
+          {
+            id: "prototyping",
+            title: "Prototyping",
+            lo: "11.2.2.4 / 11.2.2.5 / 11.2.2.6",
+            content: `PROTOTYPE = an early, incomplete version of a system used to test concepts and gather feedback.
+
+TYPES:
+• Throwaway — built quickly to test ideas, then discarded
+• Evolutionary — refined through iterations, gradually becomes the final product
+
+ADVANTAGES:
+• Users can see and interact with something early
+• Requirements clarified through user feedback
+• Reduces risk of building the wrong thing
+• Identifies problems early (cheaper to fix)
+• Improves communication between developers and users
+
+DISADVANTAGES:
+• Users may think the prototype IS the final product
+• Can lead to incomplete analysis (jumping to solutions)
+• Time spent on prototype may be wasted if thrown away
+• May encourage scope creep as users keep requesting changes
+
+WHEN TO USE PROTOTYPING:
+• Requirements are unclear or likely to change
+• Users have difficulty describing what they want
+• The interface/UX is a critical success factor
+• High-risk project where early validation is valuable`
+          },
+          {
+            id: "frameworks-requirements",
+            title: "Frameworks & Hardware Requirements",
+            lo: "11.2.2.3 / 11.2.2.7",
+            content: `DEVELOPMENT FRAMEWORK = a reusable set of libraries, tools, and conventions that provides a foundation for building applications.
+
+CHARACTERISTICS:
+• Provides pre-written code for common tasks
+• Enforces a particular structure/architecture
+• Includes tools for testing, debugging, deployment
+• Examples: Django (Python web), React (JavaScript UI), Flutter (mobile apps)
+
+ADVANTAGES:
+• Faster development — don't reinvent the wheel
+• Consistent code structure across a team
+• Built-in security features
+• Community support and documentation
+
+DISADVANTAGES:
+• Learning curve for new developers
+• May include unnecessary features (bloat)
+• Lock-in to the framework's way of doing things
+• Updates can break existing code
+
+MINIMUM HARDWARE REQUIREMENTS:
+When implementing a solution, specify:
+• Processor speed and type (CPU)
+• RAM capacity
+• Storage space (HDD/SSD)
+• Display resolution
+• Network connectivity
+• Operating system version
+• Any special hardware (printer, scanner, camera)
+
+Requirements should be realistic — balancing performance needs with budget.`
+          }
+        ]
+      }
+    }
+  },
+  "3": {
+    title: "Computer Systems",
+    icon: "🖥️",
+    subs: {
+      "3.1": {
+        title: "Software",
+        sections: [
+          {
+            id: "app-software",
+            title: "Application Software & Classification",
+            lo: "11.3.1.1 / 11.3.1.2",
+            content: `SOFTWARE = programs and data that tell a computer what to do.
+
+TWO MAIN CATEGORIES:
+• SYSTEM SOFTWARE — manages the computer itself (OS, drivers, utilities)
+• APPLICATION SOFTWARE — helps users perform specific tasks
+
+APPLICATION SOFTWARE CATEGORIES:
+• General purpose — word processors, spreadsheets, browsers, email clients
+• Special purpose — payroll systems, CAD software, medical records
+• Bespoke (custom) — built for a specific client's unique needs
+
+CHOOSING SOFTWARE — criteria:
+• Functionality — does it do what you need?
+• Compatibility — works with your OS and hardware?
+• Cost — purchase price, licensing, maintenance
+• Usability — easy to learn and use?
+• Support — documentation, updates, help available?
+• Performance — speed, reliability, resource usage`
+          },
+          {
+            id: "operating-systems",
+            title: "Operating Systems: Purpose & Functions",
+            lo: "11.3.1.3 / 11.3.1.4 / 11.3.1.5",
+            content: `OPERATING SYSTEM (OS) = system software that controls and organises the computer's operation and provides a user interface.
+
+MAIN FUNCTIONS:
+• Provides user interface (GUI or CLI)
+• Controls inputs/outputs (I/O management)
+• Manages hardware and peripherals (via device drivers)
+• Manages file system (create, delete, modify files/folders)
+• Manages resource allocation (CPU time, memory, disk space)
+• Manages memory (allocation/deallocation to programs)
+• Manages processor for multitasking
+• Manages running software (installation, execution)
+• Detects and handles errors
+• Provides data integrity and security (user accounts, access control)
+
+The OS acts as a bridge between application software and hardware.
+
+SINGLE-USER vs MULTI-USER:
+• Single-user: one person at a time (e.g. Windows on a personal PC)
+• Multi-user: multiple users simultaneously (e.g. Linux server, mainframe OS)
+  — Must manage user accounts, permissions, resource sharing, security
+
+SINGLE-TASKING vs MULTITASKING:
+• Single-tasking: runs one program at a time (early DOS)
+• Multitasking: runs multiple programs "simultaneously" using time-slicing
+  — CPU rapidly switches between tasks, giving the illusion of parallelism`
+          },
+          {
+            id: "os-types",
+            title: "OS Types: Real-Time, Network, Batch",
+            lo: "12.3.1.1 / 12.3.1.2 / 12.3.1.3",
+            content: `REAL-TIME OS (RTOS):
+• Processes data and responds within a guaranteed time limit
+• Used where delayed response is unacceptable
+• Examples: air traffic control, medical monitoring, car engine management, industrial robots
+• Must be extremely reliable — failure could be dangerous
+
+NETWORK OS:
+• Manages network resources and allows multiple computers to communicate
+• Handles user accounts, security, file sharing, printer sharing across a network
+• Examples: Windows Server, Linux server distributions
+• Provides centralised management of the network
+
+BATCH PROCESSING OS:
+• Collects jobs (programs/tasks) into batches and processes them sequentially without user interaction
+• Jobs queued and executed one after another
+• Used when immediate results are not needed
+• Examples: payroll processing, bank statement generation, utility billing
+• Advantages: efficient use of resources, no idle time
+• Disadvantages: no user interaction during processing, errors only found after completion`
+          },
+          {
+            id: "user-interfaces",
+            title: "User Interfaces: GUI, CLI, NLI",
+            lo: "12.3.1.4 / 12.3.1.5 / 12.3.1.6",
+            content: `GUI (Graphical User Interface):
+• Uses windows, icons, menus, pointers (WIMP)
+• (+) Intuitive, easy to learn, visual feedback, multitasking with multiple windows
+• (-) Uses more system resources (RAM, CPU), slower for experts, limited automation, can be restrictive
+
+CLI (Command Line Interface):
+• Text-based — user types commands
+• (+) Faster for experienced users, uses fewer resources, powerful automation (scripts), more precise control
+• (-) Steep learning curve, must memorise commands, easy to make errors, not intuitive for beginners
+
+NLI (Natural Language Interface):
+• User communicates using everyday human language (voice or text)
+• Examples: Siri, Alexa, Google Assistant
+• (+) Very intuitive, no training needed, accessible for people with disabilities
+• (-) Can misinterpret commands, limited vocabulary/understanding, privacy concerns (always listening), needs internet connection
+
+GESTURE-RECOGNITION INTERFACE:
+• Uses body movements or gestures to control the device
+• Examples: touchscreen swipes, Kinect, VR controllers
+• (+) Intuitive, natural interaction, immersive (VR/AR)
+• (-) Fatigue from prolonged use, imprecise, needs special hardware, accessibility issues`
+          }
+        ]
+      },
+      "3.2": {
+        title: "CPU",
+        sections: [
+          {
+            id: "von-neumann",
+            title: "Von Neumann Architecture",
+            lo: "11.3.2.1 / 11.3.2.2",
+            content: `VON NEUMANN ARCHITECTURE — the standard computer design used by virtually all modern computers.
+
+STORED PROGRAM CONCEPT:
+• Programs must be loaded into main memory (RAM) to be executed
+• Instructions are fetched from memory one at a time, in sequence, and executed by the processor
+• Data and instructions stored in the SAME memory
+
+MAIN COMPONENTS:
+
+CPU (Central Processing Unit) — the "brain"
+  • CONTROL UNIT (CU) — manages execution of instructions, coordinates all components
+  • ALU (Arithmetic Logic Unit) — performs calculations (+,-,×,÷) and logic operations (AND, OR, NOT)
+  • REGISTERS — tiny, ultra-fast memory locations inside the CPU for immediate data
+
+MAIN MEMORY (RAM + ROM):
+  • Stores programs and data currently in use
+  • Data stored in binary
+
+SYSTEM BUS — communication pathways connecting components:
+  • ADDRESS BUS — carries memory addresses (unidirectional: CPU → memory)
+  • DATA BUS — carries data between components (bidirectional)
+  • CONTROL BUS — carries control signals (read, write, clock, interrupt)
+
+INPUT/OUTPUT DEVICES — peripherals for user interaction
+
+The CPU communicates with peripherals through the system bus and I/O controllers. Device drivers translate between the OS and specific hardware.`
+          },
+          {
+            id: "system-bus",
+            title: "System Bus & Data Transfer",
+            lo: "12.3.2.4",
+            content: `The SYSTEM BUS connects CPU, memory, and I/O devices.
+
+ADDRESS BUS:
+• Carries the memory address being read from or written to
+• UNIDIRECTIONAL — only from CPU to memory/devices
+• Width determines how much memory can be addressed
+• n-bit address bus → can address 2ⁿ memory locations
+• Example: 32-bit address bus → 2³² = 4GB addressable memory
+
+DATA BUS:
+• Carries actual data between components
+• BIDIRECTIONAL — data flows in both directions
+• Width = "word length" — amount of data transferred per cycle
+• Wider data bus → more data per transfer → faster
+
+CONTROL BUS:
+• Carries control signals that coordinate operations
+• Individual lines are unidirectional but overall the bus is bidirectional
+• Signals include: Read, Write, Clock, Interrupt, Bus request/grant, Reset
+
+HOW THEY WORK TOGETHER:
+1. CPU puts address on the address bus
+2. CPU sends "read" signal on control bus
+3. Memory places data at that address onto the data bus
+4. CPU reads the data from the data bus`
+          },
+          {
+            id: "fde-cycle",
+            title: "Fetch-Decode-Execute Cycle",
+            lo: "12.3.2.5",
+            content: `The CPU operates by repeating the FDE cycle continuously:
+
+FETCH:
+• PC (Program Counter) holds address of the next instruction
+• Address copied from PC to MAR (Memory Address Register)
+• CPU sends address via address bus to memory, sends READ signal via control bus
+• Instruction at that address copied to MBR/MDR (Memory Buffer/Data Register)
+• PC incremented by 1 (ready for next instruction)
+• Instruction copied from MBR to CIR (Current Instruction Register)
+
+DECODE:
+• CU (Control Unit) decodes the instruction in the CIR
+• Works out what operation is needed and what data/address it refers to
+• Prepares the appropriate circuits (ALU, registers, etc.)
+
+EXECUTE:
+• The instruction is carried out
+• Could be: arithmetic/logic operation (ALU), data transfer, branch/jump
+• Results stored in accumulator (ACC) or written back to memory
+
+KEY REGISTERS:
+• PC (Program Counter) — address of next instruction
+• MAR (Memory Address Register) — address being accessed
+• MBR/MDR (Memory Buffer/Data Register) — data being transferred
+• CIR (Current Instruction Register) — current instruction being decoded
+• ACC (Accumulator) — stores results of ALU operations
+• SR (Status Register) — flags for overflow, zero, negative, carry
+
+REGISTER NOTATION:
+MAR ← [PC]
+MBR ← [Memory]addressed by MAR ; PC ← [PC] + 1
+CIR ← [MBR]
+Decode and execute CIR`
+          },
+          {
+            id: "cisc-risc",
+            title: "CISC vs RISC",
+            lo: "12.3.2.1 / 12.3.2.2 / 12.3.2.3",
+            content: `CISC (Complex Instruction Set Computing):
+• Large set of complex instructions
+• Single instruction can perform multi-step operations (memory access + computation)
+• Variable-length instructions
+• Memory-to-memory operations
+• More transistors on chip, more complex hardware
+• Fewer registers needed
+• Smaller code size (fewer instructions needed)
+• More heat, more power
+• Uses: desktop/laptop PCs (x86 — Intel, AMD)
+
+RISC (Reduced Instruction Set Computing):
+• Small set of simple instructions
+• Each instruction does one simple thing, completes in one clock cycle
+• Fixed-length instructions
+• Register-to-register operations (load/store architecture)
+• Simpler hardware design, fewer transistors
+• More registers needed
+• Larger code size (more instructions for same task)
+• Less heat, less power
+• Supports pipelining efficiently
+• Uses: smartphones, tablets, embedded systems (ARM)
+
+KEY COMPARISON:
+CISC advantage → less work for compiler, complex tasks in fewer instructions, smaller programs
+RISC advantage → pipelining possible, simpler/cheaper design, faster per instruction, lower power consumption
+
+Modern processors often blur the line — x86 chips internally translate CISC instructions into RISC-like micro-operations.`
+          },
+          {
+            id: "cpu-performance",
+            title: "CPU Performance Factors",
+            lo: "12.3.2.6",
+            content: `Three main factors affect CPU performance:
+
+1. CLOCK RATE (Clock Speed):
+• Measured in GHz (billions of cycles per second)
+• Higher clock rate → more instructions processed per second
+• Example: 3.5 GHz = 3.5 billion cycles per second
+• Overclocking = running CPU above rated speed (risks overheating)
+• Not the only measure — a fast clock is useless if each cycle does little work
+
+2. WORD LENGTH:
+• Number of bits the CPU can process in a single operation
+• Common: 32-bit, 64-bit
+• Larger word length → more data processed per instruction
+• Also affects the size of values that can be handled (32-bit max integer ≈ 4 billion)
+• 64-bit CPU can address vastly more RAM than 32-bit
+
+3. BUS WIDTH:
+• Number of parallel wires in the bus
+• Wider data bus → more data transferred per cycle
+• Wider address bus → more memory locations addressable
+• Bus width should match word length for optimal performance
+
+OTHER FACTORS:
+• Number of cores — multi-core CPUs handle multiple tasks simultaneously
+• Cache size and levels — more/faster cache = fewer slow RAM accesses
+• Architecture (CISC/RISC) — affects instructions per cycle
+• Pipelining — overlapping FDE stages of different instructions`
+          }
+        ]
+      },
+      "3.3": {
+        title: "Boolean Logic",
+        sections: [
+          {
+            id: "truth-tables",
+            title: "Logic Gates & Truth Tables",
+            lo: "11.3.3.3",
+            content: `At the lowest level, computers work with electrical signals: HIGH (1/True) or LOW (0/False).
+Logic gates take inputs and produce outputs based on Boolean rules.
+
+NOT (inverter) — flips the input
+A | Output
+0 |   1
+1 |   0
+Expression: ¬A or A̅
+
+AND — output 1 only if BOTH inputs are 1
+A | B | Output
+0 | 0 |   0
+0 | 1 |   0
+1 | 0 |   0
+1 | 1 |   1
+Expression: A ∧ B
+
+OR — output 1 if AT LEAST ONE input is 1
+A | B | Output
+0 | 0 |   0
+0 | 1 |   1
+1 | 0 |   1
+1 | 1 |   1
+Expression: A ∨ B
+
+NAND — opposite of AND (NOT AND)
+A | B | Output
+0 | 0 |   1
+0 | 1 |   1
+1 | 0 |   1
+1 | 1 |   0
+Expression: ¬(A ∧ B)
+
+NOR — opposite of OR (NOT OR)
+A | B | Output
+0 | 0 |   1
+0 | 1 |   0
+1 | 0 |   0
+1 | 1 |   0
+Expression: ¬(A ∨ B)
+
+XOR — output 1 if inputs are DIFFERENT
+A | B | Output
+0 | 0 |   0
+0 | 1 |   1
+1 | 0 |   1
+1 | 1 |   0
+Expression: A ⊕ B
+
+NAND and NOR are "universal gates" — any logic circuit can be built using only NAND gates or only NOR gates.`
+          },
+          {
+            id: "boolean-laws",
+            title: "Boolean Laws & Simplification",
+            lo: "11.3.3.1 / 11.3.3.2 / 12.3.3.1 / 12.3.3.2",
+            content: `LAWS OF BOOLEAN ALGEBRA (used to simplify expressions):
+
+IDENTITY:
+A ∧ 1 = A        A ∨ 0 = A
+
+NULL (ANNULMENT):
+A ∧ 0 = 0        A ∨ 1 = 1
+
+IDEMPOTENT:
+A ∧ A = A        A ∨ A = A
+
+COMPLEMENT:
+A ∧ ¬A = 0       A ∨ ¬A = 1
+
+DOUBLE NEGATION:
+¬(¬A) = A
+
+COMMUTATIVE:
+A ∧ B = B ∧ A    A ∨ B = B ∨ A
+
+ASSOCIATIVE:
+(A ∧ B) ∧ C = A ∧ (B ∧ C)
+(A ∨ B) ∨ C = A ∨ (B ∨ C)
+
+DISTRIBUTIVE:
+A ∧ (B ∨ C) = (A ∧ B) ∨ (A ∧ C)
+A ∨ (B ∧ C) = (A ∨ B) ∧ (A ∨ C)
+
+ABSORPTION:
+A ∧ (A ∨ B) = A
+A ∨ (A ∧ B) = A
+
+DE MORGAN'S LAWS:
+¬(A ∧ B) = ¬A ∨ ¬B    (break the AND, flip the sign)
+¬(A ∨ B) = ¬A ∧ ¬B    (break the OR, flip the sign)
+
+SIMPLIFICATION EXAMPLE:
+A ∧ (A ∨ B) = A  (absorption)
+(A ∧ B) ∨ (A ∧ ¬B) = A ∧ (B ∨ ¬B) = A ∧ 1 = A  (distributive + complement + identity)
+
+Practice: always look for complement pairs, absorption opportunities, and De Morgan's to simplify.`
+          }
+        ]
+      },
+      "3.4": {
+        title: "Memory",
+        sections: [
+          {
+            id: "ram-rom",
+            title: "RAM vs ROM",
+            lo: "11.3.4.1",
+            content: `MAIN MEMORY = memory directly accessed by the CPU (RAM + ROM).
+
+RAM (Random Access Memory):
+• Read-write memory
+• VOLATILE — data lost when power is off
+• Stores currently running programs and data
+• Can be modified freely
+• Sizes: typically 4GB to 64GB+
+• Types: DRAM (needs refreshing, cheaper, used for main RAM) and SRAM (no refresh needed, faster, used for cache)
+
+ROM (Read Only Memory):
+• Read-only memory
+• NON-VOLATILE — data retained without power
+• Stores boot-up instructions (BIOS/UEFI firmware)
+• Cannot be easily modified
+• Much smaller than RAM
+• Types: PROM (programmable once), EPROM (erasable with UV light), EEPROM (electrically erasable)
+
+FIRMWARE = specialised software embedded in hardware — stored in ROM, provides the basic instructions for how the device operates.
+
+KEY DIFFERENCES:
+         RAM              ROM
+Read-write           Read-only
+Volatile             Non-volatile
+Temporary storage    Permanent storage
+Stores current data  Stores boot instructions
+Can be modified      Cannot be modified (easily)
+Larger capacity      Smaller capacity
+More expensive       Cheaper`
+          },
+          {
+            id: "cache-virtual",
+            title: "Cache Memory & Virtual Memory",
+            lo: "11.3.4.2 / 11.3.4.3",
+            content: `CACHE MEMORY:
+• Small amount of very fast memory on or near the CPU
+• Stores frequently/recently used data and instructions
+• CPU checks cache first before going to slower RAM
+• Cache hit = data found in cache (fast) 
+• Cache miss = data not in cache, must fetch from RAM (slow)
+
+LEVELS:
+• L1 cache — smallest, fastest, on each CPU core
+• L2 cache — larger, slightly slower, often per-core
+• L3 cache — largest, slowest of the three, shared between cores
+• Speed: L1 > L2 > L3 > RAM > secondary storage
+
+More cache = fewer trips to slow RAM = better performance.
+
+VIRTUAL MEMORY:
+• When RAM is full, the OS uses a section of secondary storage (HDD/SSD) as extra "RAM"
+• Creates a pagefile/swapfile on the hard drive
+• Data not immediately needed is swapped out to virtual memory (paging/swapping)
+• When needed again, data is swapped back into RAM
+
+PAGING:
+• Memory divided into fixed-size blocks called pages
+• Least recently used pages are swapped to virtual memory first
+• Thrashing = excessive swapping when too many pages needed at once (severely slows system)
+
+Virtual memory IS volatile (managed by OS, lost on shutdown).
+
+ADVANTAGES: run more/larger programs than physical RAM allows
+DISADVANTAGES: much slower than RAM (1000x+), uses disk space, causes slowdowns with heavy use`
+          },
+          {
+            id: "addressing-paging",
+            title: "Memory Addressing, Paging & Segmentation",
+            lo: "12.3.4.1 / 12.3.4.2",
+            content: `MEMORY ADDRESSING:
+Every byte in memory has a unique address. The CPU uses addresses to read/write data.
+
+ADDRESSING MODES:
+• IMMEDIATE — the data IS the operand (value given directly in the instruction)
+• DIRECT — the operand contains the memory address of the data
+• INDIRECT — the operand points to an address that contains another address (pointer)
+• INDEXED — address calculated by adding an index register to a base address
+
+PAGING:
+• Physical memory divided into fixed-size blocks called "frames"
+• Virtual memory divided into same-size "pages"
+• OS maintains a page table mapping virtual pages → physical frames
+• Pages can be stored non-contiguously — reduces wasted space
+• Fixed-size blocks make management simple
+• Can cause internal fragmentation (unused space within a page)
+
+SEGMENTATION:
+• Memory divided into variable-size segments based on logical divisions (code segment, data segment, stack segment)
+• Each segment has a name and length
+• More intuitive — matches how programs are structured
+• Can cause external fragmentation (small unusable gaps between segments)
+• Segment table maps segment numbers to physical addresses
+
+COMPARISON:
+Paging: fixed-size, simple management, internal fragmentation possible
+Segmentation: variable-size, logical division, external fragmentation possible
+Modern systems often combine both (paged segmentation).`
+          },
+          {
+            id: "virtual-machine",
+            title: "Virtual Machines",
+            lo: "12.3.4.3",
+            content: `VIRTUAL MACHINE (VM) = software that emulates a complete computer system, running its own OS inside another OS.
+
+The real computer = HOST. The virtual computer = GUEST.
+
+A HYPERVISOR manages the VMs and allocates hardware resources.
+• Type 1 (bare-metal) — runs directly on hardware (VMware ESXi, Hyper-V)
+• Type 2 (hosted) — runs on top of an existing OS (VirtualBox, VMware Workstation)
+
+ADVANTAGES:
+• Run multiple OS on one physical machine
+• Test software in isolated environments without risk to host
+• Easy backup/restore (snapshots)
+• Server consolidation — fewer physical machines needed
+• Legacy software support — run old OS for old applications
+• Security — malware in VM doesn't affect host (sandboxing)
+
+DISADVANTAGES:
+• Slower than running directly on hardware (overhead)
+• Requires powerful host machine (RAM, CPU, storage)
+• Complex to set up and manage
+• Hardware resources shared between VMs — performance varies
+• Not all hardware can be virtualised
+
+USE CASES:
+• Cloud computing (each customer gets their own VM)
+• Software development and testing
+• Running multiple servers on one physical machine
+• Training and education environments`
+          }
+        ]
+      }
+    }
+  }
+};
+
+const QUIZZES = {
+  "1.1": [
+    { q: "Convert the binary number 11001010 to decimal.", options: ["192","200","202","210"], answer: 2, explain: "128+64+0+0+8+0+2+0 = 202" },
+    { q: "Convert the decimal number 157 to 8-bit binary.", options: ["10011101","10011111","10111101","10010111"], answer: 0, explain: "128+16+8+4+1 = 157 → 10011101" },
+    { q: "What is the hexadecimal equivalent of binary 11110100?", options: ["F4","E4","F5","D4"], answer: 0, explain: "1111=F, 0100=4 → F4" },
+    { q: "What is the main advantage of hexadecimal over binary?", options: ["Computers process hex directly","Hex is easier for humans to read and remember","Hex uses less memory","Hex is more accurate"], answer: 1, explain: "Hex is a shorthand for binary — easier for humans while computers still use binary internally." },
+    { q: "What is a nibble?", options: ["8 bits","2 bits","4 bits","16 bits"], answer: 2, explain: "A nibble is 4 bits, or half a byte. One hex digit represents one nibble." },
+    { q: "What is -9 in 8-bit two's complement?", options: ["11110111","11110110","10001001","11111001"], answer: 0, explain: "9=00001001, flip→11110110, add 1→11110111" },
+    { q: "What is the range of an 8-bit two's complement number?", options: ["-127 to 128","-128 to 127","0 to 255","-255 to 255"], answer: 1, explain: "Min: 10000000 = -128, Max: 01111111 = +127" },
+    { q: "In floating point, what does the mantissa represent?", options: ["The power/exponent","The significant digits","The sign only","The binary point position"], answer: 1, explain: "The mantissa holds the significant digits. The exponent determines where the binary point goes." },
+    { q: "A normalised positive floating point number always starts with:", options: ["1.1","0.0","0.1","1.0"], answer: 2, explain: "Positive normalised: starts 0.1... Negative normalised: starts 1.0..." },
+    { q: "Perform: 01101011 + 00110101 in binary. What is the result?", options: ["10100000","10010000","10110000","11000000"], answer: 0, explain: "107 + 53 = 160 = 10100000" },
+  ],
+  "1.2": [
+    { q: "Which principle of the CIA triad means data cannot be altered without authorisation?", options: ["Confidentiality","Integrity","Availability","Authentication"], answer: 1, explain: "Integrity means information cannot be lost or changed from its original state." },
+    { q: "What type of encryption uses TWO different keys?", options: ["Symmetric","Caesar cipher","Asymmetric","XOR cipher"], answer: 2, explain: "Asymmetric uses a public key (encrypt) and private key (decrypt)." },
+    { q: "What is the difference between verification and validation?", options: ["They are the same thing","Verification checks accuracy of transfer; validation checks data is reasonable","Verification is automated; validation is manual","Verification uses checksums only"], answer: 1, explain: "Verification = transferred correctly. Validation = data is sensible/follows rules." },
+    { q: "In RAID 1 (disk mirroring), data is:", options: ["Split across two disks","Written to two disks simultaneously","Compressed on one disk","Encrypted on both disks"], answer: 1, explain: "Disk mirroring writes identical data to two or more disks for redundancy." },
+    { q: "What makes blockchain tamper-resistant?", options: ["Each block contains the hash of the previous block","Blocks are stored on one central server","Data is encrypted with a Caesar cipher","Blocks can be freely edited"], answer: 0, explain: "Changing one block invalidates all subsequent blocks because each contains the previous block's hash." },
+    { q: "A firewall's primary function is to:", options: ["Encrypt all files","Monitor and control network traffic based on rules","Speed up internet connection","Detect viruses in files"], answer: 1, explain: "Firewalls act as barriers, filtering traffic based on predefined security rules." },
+  ],
+  "1.3": [
+    { q: "Which type of software has its source code freely available?", options: ["Closed source","Proprietary","Open source","Shareware"], answer: 2, explain: "Open source software: source code available to view, modify, and distribute." },
+    { q: "A Trojan horse is malware that:", options: ["Self-replicates across networks","Disguises itself as legitimate software","Encrypts files for ransom","Records keystrokes"], answer: 1, explain: "Trojans look like legitimate programs but create backdoor access." },
+    { q: "What does a privacy policy explain?", options: ["How to write code","How an organisation collects, uses, and protects personal data","Computer hardware specs","Network protocols"], answer: 1, explain: "Privacy policies detail data collection, usage, sharing, storage, and user rights." },
+    { q: "Which is a risk of cloud computing?", options: ["No internet needed","Data always stays local","Vendor lock-in and data privacy concerns","Hardware costs increase"], answer: 2, explain: "Cloud risks include privacy issues, vendor lock-in, and internet dependency." },
+  ],
+  "2.1": [
+    { q: "What is the correct order of SDLC stages?", options: ["Design→Analysis→Testing→Implementation→Evaluation","Analysis→Design→Implementation→Testing→Evaluation","Implementation→Design→Analysis→Testing→Evaluation","Analysis→Implementation→Design→Evaluation→Testing"], answer: 1, explain: "Analysis → Design → Implementation → Testing → Evaluation" },
+    { q: "Which SDLC model is best when requirements are likely to change?", options: ["Waterfall","Spiral","Agile","V-Model"], answer: 2, explain: "Agile is iterative and adapts to changing requirements through short sprints." },
+    { q: "A disadvantage of the Waterfall model is:", options: ["Too much client involvement","Inflexible — can't go back to previous stages easily","Too fast","Too expensive for small projects"], answer: 1, explain: "Waterfall is linear and sequential — changing requirements after a phase is complete is very difficult." },
+    { q: "Which data collection method lets you see how a system is actually used in practice?", options: ["Questionnaire","Interview","Observation","Document review"], answer: 2, explain: "Observation shows real behaviour, which may differ from what people report." },
+    { q: "In a DFD, what does a rectangle represent?", options: ["Process","Data store","External entity","Data flow"], answer: 2, explain: "Rectangle = external entity (source/destination). Rounded rectangle = process. Open rectangle = data store." },
+    { q: "Which implementation method runs old and new systems simultaneously?", options: ["Direct changeover","Phased","Pilot","Parallel"], answer: 3, explain: "Parallel running keeps both systems active so results can be compared before switching." },
+  ],
+  "2.2": [
+    { q: "What is a prototype?", options: ["The final version of software","An early incomplete version used to test concepts","A backup copy","A testing framework"], answer: 1, explain: "A prototype is built early to gather feedback and clarify requirements." },
+    { q: "A disadvantage of prototyping is:", options: ["Users never see the product","It's always slower than not prototyping","Users may think the prototype IS the final product","It prevents scope creep"], answer: 2, explain: "Users sometimes confuse an early prototype with the finished system." },
+    { q: "A development framework provides:", options: ["Only documentation","Pre-written code and tools for common tasks","Just a programming language","Hardware specifications"], answer: 1, explain: "Frameworks provide reusable libraries, tools, and conventions to speed up development." },
+  ],
+  "3.1": [
+    { q: "The OS acts as a bridge between:", options: ["RAM and ROM","Application software and hardware","Monitor and keyboard","Internet and files"], answer: 1, explain: "The OS translates between what applications need and what hardware can do." },
+    { q: "A multitasking OS:", options: ["Can only run one program","Runs multiple programs by rapidly switching between them","Requires multiple CPUs","Cannot use virtual memory"], answer: 1, explain: "Multitasking uses time-slicing to give each program CPU time, creating the illusion of parallelism." },
+    { q: "A Real-Time OS is used when:", options: ["Speed doesn't matter","Batch processing is needed","Delayed response is unacceptable","Only one user is logged in"], answer: 2, explain: "RTOS guarantees responses within strict time limits — used in medical, aviation, industrial systems." },
+    { q: "An advantage of CLI over GUI is:", options: ["Easier for beginners","Uses fewer system resources","More visual","Requires no typing"], answer: 1, explain: "CLI uses less RAM and CPU. It's also faster for experts and supports scripting/automation." },
+    { q: "Which is NOT an OS function?", options: ["Memory management","File management","Writing application code","I/O management"], answer: 2, explain: "The OS manages resources, I/O, files, memory, and security — but doesn't write applications." },
+  ],
+  "3.2": [
+    { q: "In Von Neumann architecture, data and instructions are:", options: ["Stored in separate memories","Stored in the same memory","Only stored in ROM","Never stored in RAM"], answer: 1, explain: "The stored program concept: both data and instructions share the same main memory." },
+    { q: "The ALU performs:", options: ["Only addition","Arithmetic and logic operations","Memory management","Input/output control"], answer: 1, explain: "ALU handles arithmetic (+,-,×,÷) and logic (AND, OR, NOT) operations." },
+    { q: "The address bus is:", options: ["Bidirectional","Unidirectional (CPU → memory)","Only used for data","Wireless"], answer: 1, explain: "The address bus carries addresses from CPU to memory/devices — one direction only." },
+    { q: "In the FDE cycle, what happens during FETCH?", options: ["Instruction is executed","Instruction is decoded","Instruction is retrieved from memory into CPU","Results are written to disk"], answer: 2, explain: "Fetch: instruction at address in PC is copied from memory into MBR, then to CIR." },
+    { q: "Which register holds the address of the NEXT instruction?", options: ["MAR","MBR","CIR","PC"], answer: 3, explain: "The Program Counter (PC) always points to the next instruction to be fetched." },
+    { q: "RISC processors are commonly used in:", options: ["Desktop PCs","Mainframes","Smartphones and tablets","Supercomputers only"], answer: 2, explain: "RISC (ARM) dominates mobile devices due to lower power consumption and less heat." },
+    { q: "Which factor does NOT directly affect CPU performance?", options: ["Clock speed","Monitor resolution","Bus width","Number of cores"], answer: 1, explain: "Monitor resolution affects GPU workload, not CPU performance directly." },
+  ],
+  "3.3": [
+    { q: "What is the output of 1 AND 0?", options: ["1","0","10","Undefined"], answer: 1, explain: "AND only outputs 1 when BOTH inputs are 1." },
+    { q: "What is the output of 1 XOR 1?", options: ["1","0","10","Undefined"], answer: 1, explain: "XOR outputs 1 only when inputs are DIFFERENT. Same inputs → 0." },
+    { q: "Which gate is the opposite of AND?", options: ["OR","NOR","NAND","XOR"], answer: 2, explain: "NAND = NOT AND. Its output is the inverse of AND." },
+    { q: "De Morgan's Law: ¬(A ∧ B) equals:", options: ["¬A ∧ ¬B","A ∨ B","¬A ∨ ¬B","A ∧ B"], answer: 2, explain: "De Morgan's: break the AND, flip to OR, negate each term → ¬A ∨ ¬B" },
+    { q: "Simplify: A ∧ (A ∨ B)", options: ["B","A ∨ B","A","A ∧ B"], answer: 2, explain: "This is the absorption law: A ∧ (A ∨ B) = A" },
+    { q: "Which gates are called 'universal gates'?", options: ["AND and OR","NOT and XOR","NAND and NOR","XOR and XNOR"], answer: 2, explain: "Any circuit can be built using only NAND gates or only NOR gates." },
+  ],
+  "3.4": [
+    { q: "RAM is described as volatile because:", options: ["It's very fast","Data is lost when power is turned off","It can only be read","It stores the BIOS"], answer: 1, explain: "Volatile = needs power to retain data. No power → data gone." },
+    { q: "ROM stores:", options: ["Currently running programs","Boot-up instructions (BIOS/UEFI)","User documents","Virtual memory pages"], answer: 1, explain: "ROM holds firmware — the basic instructions for starting up the computer." },
+    { q: "Cache memory stores:", options: ["All programs ever installed","Frequently/recently used data for fast CPU access","Only graphics data","Backup copies of files"], answer: 1, explain: "Cache keeps frequently used data close to the CPU to avoid slow RAM access." },
+    { q: "What happens when RAM is full and more space is needed?", options: ["Computer shuts down","ROM is used instead","OS uses virtual memory on secondary storage","Cache automatically expands"], answer: 2, explain: "Virtual memory uses a section of HDD/SSD as temporary extra 'RAM' (much slower)." },
+    { q: "What is 'thrashing'?", options: ["A type of virus","Excessive swapping between RAM and virtual memory","Overclocking the CPU","A network attack"], answer: 1, explain: "Thrashing occurs when the system spends more time swapping pages than doing actual work." },
+    { q: "Paging divides memory into:", options: ["Variable-size segments","Fixed-size blocks called pages/frames","Random-size chunks","Single continuous blocks"], answer: 1, explain: "Paging uses fixed-size blocks. Segmentation uses variable-size blocks based on logical divisions." },
+    { q: "A Type 1 hypervisor runs:", options: ["Inside a web browser","On top of an existing OS","Directly on hardware (bare-metal)","Only on mobile devices"], answer: 2, explain: "Type 1 (bare-metal) runs directly on hardware. Type 2 runs on top of a host OS." },
+  ]
+};
+
+const SearchHighlight = ({ text, query }) => {
+  if (!query || query.length < 2) return text;
+  const parts = text.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'));
+  return parts.map((part, i) =>
+    part.toLowerCase() === query.toLowerCase()
+      ? <mark key={i} className="bg-amber-300 text-gray-900 px-0.5 rounded">{part}</mark>
+      : part
+  );
+};
+
+function CSStudy() {
+  const [activeStrand, setActiveStrand] = useState("1");
+  const [activeSub, setActiveSub] = useState("1.1");
+  const [expandedSection, setExpandedSection] = useState(null);
+  const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [showSearch, setShowSearch] = useState(false);
+  const [progress, setProgress] = useState({});
+  const [showNav, setShowNav] = useState(false);
+  const [mode, setMode] = useState("study"); // "study" or "quiz"
+  const [quizState, setQuizState] = useState({ idx: 0, selected: null, score: 0, finished: false, answers: [] });
+
+  useEffect(() => {
+    setMode("study");
+    setQuizState({ idx: 0, selected: null, score: 0, finished: false, answers: [] });
+  }, [activeSub]);
+  const contentRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("cs-progress");
+      if (saved) setProgress(JSON.parse(saved));
+    } catch(e) {}
+  }, []);
+
+  const saveProgress = (id) => {
+    const next = { ...progress, [id]: !progress[id] };
+    setProgress(next);
+    try { localStorage.setItem("cs-progress", JSON.stringify(next)); } catch(e) {}
+  };
+
+  useEffect(() => {
+    if (search.length < 2) { setSearchResults([]); return; }
+    const results = [];
+    const q = search.toLowerCase();
+    Object.entries(CONTENT).forEach(([sk, strand]) => {
+      Object.entries(strand.subs).forEach(([subk, sub]) => {
+        sub.sections.forEach(sec => {
+          if (sec.title.toLowerCase().includes(q) || sec.content.toLowerCase().includes(q)) {
+            results.push({ strand: sk, sub: subk, section: sec, strandTitle: strand.title, subTitle: sub.title });
+          }
+        });
+      });
+    });
+    setSearchResults(results);
+  }, [search]);
+
+  const strand = CONTENT[activeStrand];
+  const sub = strand.subs[activeSub];
+
+  const totalSections = Object.values(CONTENT).reduce((a, s) =>
+    a + Object.values(s.subs).reduce((b, sub) => b + sub.sections.length, 0), 0);
+  const completedSections = Object.values(progress).filter(Boolean).length;
+  const pct = Math.round((completedSections / totalSections) * 100);
+
+  const goToResult = (r) => {
+    setActiveStrand(r.strand);
+    setActiveSub(r.sub);
+    setExpandedSection(r.section.id);
+    setShowSearch(false);
+    setSearch("");
+    setTimeout(() => {
+      const el = document.getElementById(r.section.id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  };
+
+  return (
+    <div className="min-h-screen" style={{
+      background: "linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%)",
+      fontFamily: "'Segoe UI', system-ui, -apple-system, sans-serif"
+    }}>
+      {/* Header */}
+      <div style={{
+        background: "linear-gradient(90deg, #667eea 0%, #764ba2 100%)",
+        borderBottom: "3px solid rgba(255,255,255,0.1)"
+      }} className="sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setShowNav(!showNav)} className="lg:hidden text-white text-xl p-1">☰</button>
+              <div>
+                <h1 className="text-white font-bold text-lg leading-tight">NIS CS Revision</h1>
+                <p className="text-purple-200 text-xs">Strands 1-3 • bzfar.org</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setShowSearch(!showSearch)}
+                className="text-white bg-white/20 rounded-lg px-3 py-1.5 text-sm hover:bg-white/30 transition">
+                🔍 Search
+              </button>
+              <div className="hidden sm:flex items-center gap-2 bg-white/10 rounded-lg px-3 py-1.5">
+                <div className="w-20 h-2 bg-white/20 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${pct}%`, background: "linear-gradient(90deg, #4ade80, #22d3ee)" }} />
+                </div>
+                <span className="text-white text-xs font-medium">{pct}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search overlay */}
+        {showSearch && (
+          <div className="absolute top-full left-0 right-0 bg-gray-900/98 border-t border-purple-500/30 p-4 shadow-2xl max-h-96 overflow-y-auto">
+            <input
+              autoFocus
+              type="text"
+              placeholder="Search any topic, term, or concept..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="w-full bg-white/10 text-white rounded-lg px-4 py-2.5 text-sm placeholder-gray-400 outline-none border border-purple-500/30 focus:border-purple-400"
+            />
+            {searchResults.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {searchResults.slice(0, 8).map((r, i) => (
+                  <button key={i} onClick={() => goToResult(r)}
+                    className="w-full text-left bg-white/5 rounded-lg p-3 hover:bg-white/10 transition">
+                    <p className="text-white text-sm font-medium">{r.section.title}</p>
+                    <p className="text-purple-300 text-xs mt-0.5">{r.strandTitle} → {r.subTitle}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+            {search.length >= 2 && searchResults.length === 0 && (
+              <p className="text-gray-400 text-sm mt-3 text-center">No results found</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="max-w-6xl mx-auto flex">
+        {/* Sidebar */}
+        <div className={`${showNav ? 'block' : 'hidden'} lg:block fixed lg:sticky top-16 left-0 z-40 lg:z-auto
+          w-72 h-[calc(100vh-4rem)] overflow-y-auto bg-gray-900/95 lg:bg-transparent
+          border-r border-purple-500/20 lg:border-0 p-4 lg:pt-6 shrink-0`}>
+
+          {Object.entries(CONTENT).map(([sk, s]) => (
+            <div key={sk} className="mb-4">
+              <button
+                onClick={() => {
+                  setActiveStrand(sk);
+                  const firstSub = Object.keys(s.subs)[0];
+                  setActiveSub(firstSub);
+                  setShowNav(false);
+                }}
+                className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                  activeStrand === sk
+                    ? 'bg-gradient-to-r from-purple-600/40 to-indigo-600/40 text-white border border-purple-500/30'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                }`}>
+                <span className="mr-2">{s.icon}</span>
+                {sk}. {s.title}
+              </button>
+
+              {activeStrand === sk && (
+                <div className="ml-4 mt-1 space-y-0.5">
+                  {Object.entries(s.subs).map(([subk, sub]) => {
+                    const subComplete = sub.sections.every(sec => progress[sec.id]);
+                    return (
+                      <button key={subk}
+                        onClick={() => { setActiveSub(subk); setShowNav(false); }}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-all flex items-center gap-2 ${
+                          activeSub === subk
+                            ? 'bg-purple-500/20 text-purple-200 font-semibold'
+                            : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                        }`}>
+                        <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
+                          subComplete ? 'bg-green-500 text-white' : 'bg-white/10 text-gray-500'
+                        }`}>
+                          {subComplete ? '✓' : subk.split('.')[1]}
+                        </span>
+                        {sub.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
+
+          <div className="mt-6 px-3 py-3 rounded-xl bg-white/5 border border-white/10">
+            <p className="text-gray-400 text-xs">Progress</p>
+            <p className="text-white font-bold text-lg">{completedSections}/{totalSections} topics</p>
+            <div className="w-full h-2 bg-white/10 rounded-full mt-1.5 overflow-hidden">
+              <div className="h-full rounded-full transition-all duration-500"
+                style={{ width: `${pct}%`, background: "linear-gradient(90deg, #4ade80, #22d3ee)" }} />
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 px-4 lg:px-8 py-6" ref={contentRef}>
+          {/* Strand tabs - always visible */}
+          <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+            {Object.entries(CONTENT).map(([sk, s]) => {
+              const subCount = Object.values(s.subs).reduce((a, sub) => a + sub.sections.length, 0);
+              const subDone = Object.values(s.subs).reduce((a, sub) => a + sub.sections.filter(sec => progress[sec.id]).length, 0);
+              return (
+                <button key={sk}
+                  onClick={() => { setActiveStrand(sk); setActiveSub(Object.keys(s.subs)[0]); setExpandedSection(null); }}
+                  className={`px-4 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex-1 min-w-0 border ${
+                    activeStrand === sk
+                      ? 'bg-gradient-to-br from-purple-600/30 to-indigo-600/20 text-white border-purple-500/40 shadow-lg shadow-purple-900/20'
+                      : 'bg-white/[0.03] text-gray-500 hover:bg-white/[0.06] hover:text-gray-300 border-white/[0.06]'
+                  }`}>
+                  <span className="block text-lg mb-0.5">{s.icon}</span>
+                  <span className="block text-xs leading-tight">{sk}. {s.title}</span>
+                  <span className={`block text-[10px] mt-1 ${activeStrand === sk ? 'text-purple-300' : 'text-gray-600'}`}>
+                    {subDone}/{subCount} done
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sub-strand tabs */}
+          <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+            {Object.entries(strand.subs).map(([subk, s]) => (
+              <button key={subk}
+                onClick={() => setActiveSub(subk)}
+                className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                  activeSub === subk
+                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
+                    : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                }`}>
+                {subk} {s.title}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-white text-2xl font-bold">
+              {activeSub} {sub.title}
+            </h2>
+            {QUIZZES[activeSub] && (
+              <div className="flex bg-white/5 rounded-xl p-1 border border-white/[0.06]">
+                <button onClick={() => setMode("study")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "study" ? "bg-purple-600 text-white" : "text-gray-400 hover:text-white"}`}>
+                  📖 Study
+                </button>
+                <button onClick={() => { setMode("quiz"); setQuizState({ idx: 0, selected: null, score: 0, finished: false, answers: [] }); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "quiz" ? "bg-amber-600 text-white" : "text-gray-400 hover:text-white"}`}>
+                  ⚡ Quiz
+                </button>
+              </div>
+            )}
+          </div>
+          <p className="text-gray-500 text-sm mb-6">
+            {mode === "study"
+              ? `${sub.sections.length} topics • ${sub.sections.filter(s => progress[s.id]).length} completed`
+              : QUIZZES[activeSub] ? `${QUIZZES[activeSub].length} questions` : ""}
+          </p>
+
+          {mode === "quiz" && QUIZZES[activeSub] ? (() => {
+            const qs = QUIZZES[activeSub];
+            const { idx, selected, score, finished, answers } = quizState;
+            if (finished) {
+              const pctScore = Math.round((score / qs.length) * 100);
+              return (
+                <div className="rounded-2xl bg-white/[0.07] border border-purple-500/30 p-6">
+                  <div className="text-center mb-6">
+                    <p className="text-5xl mb-3">{pctScore >= 80 ? "🎉" : pctScore >= 50 ? "👍" : "📚"}</p>
+                    <h3 className="text-white text-xl font-bold">{score}/{qs.length} correct ({pctScore}%)</h3>
+                    <p className="text-gray-400 text-sm mt-1">
+                      {pctScore >= 80 ? "Great job! You know this topic well." : pctScore >= 50 ? "Not bad — review the ones you missed." : "Keep studying and try again!"}
+                    </p>
+                  </div>
+                  <div className="space-y-3 mb-6">
+                    {qs.map((qq, i) => {
+                      const userAns = answers[i];
+                      const correct = userAns === qq.answer;
+                      return (
+                        <div key={i} className={`rounded-xl p-3 border ${correct ? "bg-green-500/10 border-green-500/30" : "bg-red-500/10 border-red-500/30"}`}>
+                          <p className="text-white text-sm font-medium">{i+1}. {qq.q}</p>
+                          <p className={`text-xs mt-1 ${correct ? "text-green-400" : "text-red-400"}`}>
+                            {correct ? "✓ Correct" : `✗ You chose: "${qq.options[userAns]}" — Correct: "${qq.options[qq.answer]}"`}
+                          </p>
+                          {!correct && <p className="text-gray-400 text-xs mt-1">{qq.explain}</p>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={() => setQuizState({ idx: 0, selected: null, score: 0, finished: false, answers: [] })}
+                      className="flex-1 bg-amber-600 text-white rounded-xl py-2.5 text-sm font-medium hover:bg-amber-500 transition">
+                      Retry Quiz
+                    </button>
+                    <button onClick={() => setMode("study")}
+                      className="flex-1 bg-white/10 text-white rounded-xl py-2.5 text-sm font-medium hover:bg-white/15 transition">
+                      Back to Study
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            const current = qs[idx];
+            return (
+              <div className="rounded-2xl bg-white/[0.07] border border-purple-500/30 p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-purple-400 text-xs font-medium">Question {idx+1} of {qs.length}</span>
+                  <div className="flex gap-1">
+                    {qs.map((_, i) => (
+                      <div key={i} className={`w-2 h-2 rounded-full ${i < idx ? (answers[i] === qs[i].answer ? "bg-green-500" : "bg-red-500") : i === idx ? "bg-amber-400" : "bg-white/20"}`} />
+                    ))}
+                  </div>
+                </div>
+                <h3 className="text-white text-lg font-semibold mb-5">{current.q}</h3>
+                <div className="space-y-2 mb-5">
+                  {current.options.map((opt, oi) => {
+                    let cls = "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:border-white/20";
+                    if (selected !== null) {
+                      if (oi === current.answer) cls = "bg-green-500/20 border-green-500/40 text-green-300";
+                      else if (oi === selected && oi !== current.answer) cls = "bg-red-500/20 border-red-500/40 text-red-300";
+                      else cls = "bg-white/5 border-white/10 text-gray-500";
+                    }
+                    return (
+                      <button key={oi} disabled={selected !== null}
+                        onClick={() => setQuizState(s => ({ ...s, selected: oi, score: oi === current.answer ? s.score + 1 : s.score, answers: [...s.answers, oi] }))}
+                        className={`w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition ${cls}`}>
+                        <span className="mr-2 opacity-50">{String.fromCharCode(65+oi)}.</span>{opt}
+                      </button>
+                    );
+                  })}
+                </div>
+                {selected !== null && (
+                  <div className={`rounded-xl p-3 mb-4 text-sm ${selected === current.answer ? "bg-green-500/10 text-green-300" : "bg-red-500/10 text-red-300"}`}>
+                    {selected === current.answer ? "✓ Correct! " : "✗ Wrong. "}{current.explain}
+                  </div>
+                )}
+                {selected !== null && (
+                  <button onClick={() => {
+                    if (idx + 1 >= qs.length) setQuizState(s => ({ ...s, finished: true }));
+                    else setQuizState(s => ({ ...s, idx: s.idx + 1, selected: null }));
+                  }}
+                    className="w-full bg-purple-600 text-white rounded-xl py-2.5 text-sm font-medium hover:bg-purple-500 transition">
+                    {idx + 1 >= qs.length ? "See Results" : "Next Question →"}
+                  </button>
+                )}
+              </div>
+            );
+          })() : (
+          <>
+          {/* Sections */}
+          <div className="space-y-3">
+            {sub.sections.map((sec) => {
+              const isOpen = expandedSection === sec.id;
+              const done = progress[sec.id];
+              return (
+                <div key={sec.id} id={sec.id}
+                  className={`rounded-2xl border transition-all duration-300 ${
+                    isOpen
+                      ? 'bg-white/[0.07] border-purple-500/30 shadow-xl shadow-purple-900/20'
+                      : 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/10'
+                  }`}>
+                  <button
+                    onClick={() => setExpandedSection(isOpen ? null : sec.id)}
+                    className="w-full text-left px-5 py-4 flex items-center gap-3">
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 transition-all ${
+                      done ? 'bg-green-500 text-white' : 'bg-white/10 text-gray-500'
+                    }`}>
+                      {done ? '✓' : '○'}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-white font-semibold text-sm">{sec.title}</h3>
+                      <p className="text-gray-500 text-xs mt-0.5">{sec.lo}</p>
+                    </div>
+                    <span className={`text-gray-500 text-lg transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+                      ▾
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-5 pb-5">
+                      <div className="border-t border-white/[0.06] pt-4">
+                        <pre className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap font-[inherit]"
+                          style={{ fontFamily: "'Segoe UI', system-ui, sans-serif" }}>
+                          <SearchHighlight text={sec.content} query={search} />
+                        </pre>
+                        <div className="mt-5 flex items-center gap-3">
+                          <button
+                            onClick={() => saveProgress(sec.id)}
+                            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                              done
+                                ? 'bg-green-500/20 text-green-400 border border-green-500/30 hover:bg-green-500/30'
+                                : 'bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600/30'
+                            }`}>
+                            {done ? '✓ Completed' : 'Mark as done'}
+                          </button>
+                          <a href={`https://www.bzfar.org/publ/`}
+                            target="_blank" rel="noopener noreferrer"
+                            className="text-gray-500 text-xs hover:text-purple-400 transition">
+                            Source: bzfar.org →
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          </>
+          )}
+
+          {/* Quick nav to next sub-strand */}
+          <div className="mt-8 flex justify-between items-center">
+            {(() => {
+              const allSubs = [];
+              Object.entries(CONTENT).forEach(([sk, s]) => {
+                Object.entries(s.subs).forEach(([subk, sub]) => {
+                  allSubs.push({ strand: sk, sub: subk, title: sub.title, strandTitle: s.title });
+                });
+              });
+              const idx = allSubs.findIndex(s => s.strand === activeStrand && s.sub === activeSub);
+              const prev = idx > 0 ? allSubs[idx - 1] : null;
+              const next = idx < allSubs.length - 1 ? allSubs[idx + 1] : null;
+              return (
+                <>
+                  {prev ? (
+                    <button onClick={() => { setActiveStrand(prev.strand); setActiveSub(prev.sub); setExpandedSection(null); window.scrollTo(0,0); }}
+                      className="text-left bg-white/5 rounded-xl px-4 py-3 hover:bg-white/10 transition border border-white/[0.06]">
+                      <p className="text-gray-500 text-xs">← Previous</p>
+                      <p className="text-white text-sm font-medium">{prev.sub} {prev.title}</p>
+                    </button>
+                  ) : <div />}
+                  {next ? (
+                    <button onClick={() => { setActiveStrand(next.strand); setActiveSub(next.sub); setExpandedSection(null); window.scrollTo(0,0); }}
+                      className="text-right bg-white/5 rounded-xl px-4 py-3 hover:bg-white/10 transition border border-white/[0.06]">
+                      <p className="text-gray-500 text-xs">Next →</p>
+                      <p className="text-white text-sm font-medium">{next.sub} {next.title}</p>
+                    </button>
+                  ) : <div />}
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile nav overlay */}
+      {showNav && (
+        <div className="fixed inset-0 bg-black/50 z-30 lg:hidden" onClick={() => setShowNav(false)} />
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(CSStudy));
+  </script>
+</body>
+</html>
